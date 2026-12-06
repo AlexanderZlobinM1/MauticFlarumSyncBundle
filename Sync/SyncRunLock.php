@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticFlarumSyncBundle\Sync;
 
-final class SyncRunLock
+class SyncRunLock
 {
     /** @var resource|null */
     private $handle;

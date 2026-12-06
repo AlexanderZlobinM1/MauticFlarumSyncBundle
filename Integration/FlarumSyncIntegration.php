@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-final class FlarumSyncIntegration extends AbstractIntegration
+class FlarumSyncIntegration extends AbstractIntegration
 {
     public const NAME = 'FlarumSync';
 

@@ -13,7 +13,7 @@ use MauticPlugin\MauticFlarumSyncBundle\Exception\FlarumSyncException;
 use MauticPlugin\MauticFlarumSyncBundle\Integration\FlarumSyncSettings;
 use MauticPlugin\MauticFlarumSyncBundle\Storage\SyncStorage;
 
-final class ContactSynchronizer
+class ContactSynchronizer
 {
     /** @var array<string, bool>|null */
     private ?array $availableFields = null;

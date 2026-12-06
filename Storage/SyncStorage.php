@@ -7,7 +7,7 @@ namespace MauticPlugin\MauticFlarumSyncBundle\Storage;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 
-final class SyncStorage
+class SyncStorage
 {
     private const MAP_TABLE   = 'flarum_sync_map';
     private const STATE_TABLE = 'flarum_sync_state';
