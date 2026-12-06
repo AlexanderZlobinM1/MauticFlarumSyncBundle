@@ -1,0 +1,290 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\MauticFlarumSyncBundle\Integration;
+
+use Mautic\CoreBundle\Form\Type\YesNoButtonGroupType;
+use Mautic\LeadBundle\Field\FieldsWithUniqueIdentifier;
+use Mautic\LeadBundle\Model\CompanyModel;
+use Mautic\LeadBundle\Model\DoNotContact;
+use Mautic\LeadBundle\Model\FieldModel;
+use Mautic\LeadBundle\Model\LeadModel;
+use Mautic\PluginBundle\Integration\AbstractIntegration;
+use Mautic\PluginBundle\Model\IntegrationEntityModel;
+use Mautic\CoreBundle\Helper\CacheStorageHelper;
+use Mautic\CoreBundle\Helper\EncryptionHelper;
+use Mautic\CoreBundle\Helper\PathsHelper;
+use Mautic\CoreBundle\Model\NotificationModel;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\PasswordType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Form;
+use Symfony\Component\Form\FormBuilder;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Routing\RouterInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+final class FlarumSyncIntegration extends AbstractIntegration
+{
+    public const NAME = 'FlarumSync';
+
+    public function __construct(
+        EventDispatcherInterface $eventDispatcher,
+        CacheStorageHelper $cacheStorageHelper,
+        EntityManagerInterface $entityManager,
+        RequestStack $requestStack,
+        RouterInterface $router,
+        TranslatorInterface $translator,
+        LoggerInterface $logger,
+        EncryptionHelper $encryptionHelper,
+        LeadModel $leadModel,
+        CompanyModel $companyModel,
+        PathsHelper $pathsHelper,
+        NotificationModel $notificationModel,
+        FieldModel $fieldModel,
+        IntegrationEntityModel $integrationEntityModel,
+        DoNotContact $doNotContact,
+        FieldsWithUniqueIdentifier $fieldsWithUniqueIdentifier,
+    ) {
+        parent::__construct(
+            $eventDispatcher,
+            $cacheStorageHelper,
+            $entityManager,
+            $requestStack,
+            $router,
+            $translator,
+            $logger,
+            $encryptionHelper,
+            $leadModel,
+            $companyModel,
+            $pathsHelper,
+            $notificationModel,
+            $fieldModel,
+            $integrationEntityModel,
+            $doNotContact,
+            $fieldsWithUniqueIdentifier,
+        );
+    }
+
+    public function getName(): string
+    {
+        return self::NAME;
+    }
+
+    public function getDisplayName(): string
+    {
+        return 'Flarum → Mautic contacts';
+    }
+
+    public function getDescription(): string
+    {
+        return 'Import Flarum users into Mautic contacts with resumable, idempotent batches.';
+    }
+
+    public function getAuthenticationType(): string
+    {
+        return 'none';
+    }
+
+    public function getPriority(): int
+    {
+        return 40;
+    }
+
+    /** @return list<string> */
+    public function getSecretKeys(): array
+    {
+        return ['flarum_token'];
+    }
+
+    /** @return array<string, string> */
+    public function getRequiredKeyFields(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, array<string, string>> */
+    public function getFormAreas(): array
+    {
+        return [
+            'auth' => [
+                'label'       => 'mautic.integration.auth',
+                'description' => 'Flarum API URL and authentication.',
+            ],
+            'features' => [
+                'label'       => 'mautic.integration.features',
+                'description' => 'Timeout, retries and bounded pagination.',
+            ],
+            'mapping' => [
+                'label'       => 'Flarum field mapping',
+                'description' => 'Choose existing Mautic contact fields; no fields are created automatically.',
+            ],
+        ];
+    }
+
+    /** @param FormBuilder|Form $builder @param array<string, mixed> $data */
+    public function appendToForm(&$builder, $data, $formArea): void
+    {
+        // AbstractIntegration renders this area as the encrypted API-key
+        // section under the legacy Mautic plugin integration form.
+        if ('keys' === $formArea || 'auth' === $formArea) {
+            $builder->add('base_url', TextType::class, [
+                'label'    => 'Flarum base URL',
+                'required' => true,
+                'data'     => (string) ($data['base_url'] ?? ''),
+                'attr'     => ['class' => 'form-control', 'placeholder' => 'https://forum.example.test'],
+                'help'     => 'The plugin calls the official /api/users JSON:API endpoint.',
+            ]);
+            $builder->add('auth_method', ChoiceType::class, [
+                'label'    => 'Authentication method',
+                'required' => true,
+                'data'     => (string) ($data['auth_method'] ?? 'api_key'),
+                'choices'  => [
+                    'Flarum API key'   => 'api_key',
+                    'Flarum access token' => 'access_token',
+                    'No authentication (public fields only)' => 'none',
+                ],
+                'attr' => ['class' => 'form-control'],
+            ]);
+            $builder->add('flarum_token', PasswordType::class, [
+                'label'    => 'Flarum API key or access token',
+                'required' => false,
+                'mapped'   => true,
+                'data'     => '',
+                'attr'     => ['class' => 'form-control', 'autocomplete' => 'new-password'],
+                'help'     => 'Stored encrypted by Mautic. Leave blank to keep the current token. Never include it in logs.',
+            ]);
+        }
+
+        if ('features' === $formArea) {
+            $builder->add('timeout', IntegerType::class, [
+                'label'    => 'HTTP timeout (seconds)',
+                'required' => true,
+                'data'     => (int) ($data['timeout'] ?? 20),
+                'attr'     => ['class' => 'form-control', 'min' => 1, 'max' => 300],
+            ]);
+            $builder->add('verify_tls', YesNoButtonGroupType::class, [
+                'label' => 'Verify TLS certificates',
+                'data'  => $this->toBool($data['verify_tls'] ?? true),
+            ]);
+            $builder->add('retries', IntegerType::class, [
+                'label'    => 'Retries for transport/429/5xx errors',
+                'required' => true,
+                'data'     => (int) ($data['retries'] ?? 3),
+                'attr'     => ['class' => 'form-control', 'min' => 0, 'max' => 10],
+            ]);
+            $builder->add('page_size', IntegerType::class, [
+                'label'    => 'Flarum page size',
+                'required' => true,
+                'data'     => (int) ($data['page_size'] ?? 50),
+                'attr'     => ['class' => 'form-control', 'min' => 1, 'max' => 100],
+                'help'     => 'Sent as page[limit]; the users endpoint is never loaded in one unbounded request.',
+            ]);
+            $builder->add('batch_size', IntegerType::class, [
+                'label'    => 'Run limit / batch size',
+                'required' => true,
+                'data'     => (int) ($data['batch_size'] ?? 50),
+                'attr'     => ['class' => 'form-control', 'min' => 1, 'max' => 500],
+                'help'     => 'Maximum number of users processed by one manual or CLI run.',
+            ]);
+        }
+
+        if ('features' === $formArea || 'mapping' === $formArea) {
+            $choices = $this->fieldChoices();
+            $builder->add('match_field', ChoiceType::class, [
+                'label'    => 'Flarum field used for first Mautic match',
+                'required' => true,
+                'data'     => (string) ($data['match_field'] ?? 'email'),
+                'choices'  => [
+                    'email'       => 'email',
+                    'displayName' => 'displayName',
+                    'username'    => 'username',
+                    'lastSeenAt'  => 'lastSeenAt',
+                ],
+                'attr' => ['class' => 'form-control'],
+                'help' => 'The selected Flarum field is looked up through its mapped Mautic alias. Multiple matches are an explicit error.',
+            ]);
+            foreach (FlarumSyncSettings::SOURCE_FIELDS as $sourceField) {
+                $builder->add('map_'.$sourceField, ChoiceType::class, [
+                    'label'       => 'Flarum '.$sourceField.' → Mautic contact field',
+                    'required'    => false,
+                    'placeholder' => '— not mapped —',
+                'choices'     => $choices,
+                    'data'        => (string) ($data['map_'.$sourceField] ?? $this->defaultMapping($sourceField, $choices)),
+                    'attr'        => ['class' => 'form-control'],
+                ]);
+            }
+        }
+    }
+
+    public function getFormNotes($section): array|string
+    {
+        if ('custom' === $section) {
+            return [
+                'custom'     => true,
+                'template'   => '@MauticFlarumSync/Integration/footer.html.twig',
+                'parameters' => [
+                    'dashboard_url' => $this->router->generate('mautic_flarum_sync_index'),
+                ],
+            ];
+        }
+
+        return parent::getFormNotes($section);
+    }
+
+    public function getFormSettings(): array
+    {
+        return [
+            'requires_callback'      => false,
+            'requires_authorization' => false,
+        ];
+    }
+
+    public function getSyncSettings(): FlarumSyncSettings
+    {
+        $featureSettings = $this->getIntegrationSettings()->getFeatureSettings();
+
+        return FlarumSyncSettings::from(array_merge($this->getKeys(), is_array($featureSettings) ? $featureSettings : []));
+    }
+
+    /** @return array<string, string> */
+    private function fieldChoices(): array
+    {
+        $fields = $this->fieldModel->getFieldList(false, true, ['isPublished' => true, 'object' => 'lead']);
+        $choices = [];
+        foreach ($fields as $alias => $label) {
+            $choices[sprintf('%s (%s)', (string) $label, (string) $alias)] = (string) $alias;
+        }
+
+        return $choices;
+    }
+
+    /** @param array<string, string> $choices */
+    private function defaultMapping(string $sourceField, array $choices): string
+    {
+        $preferred = [
+            'email'       => ['email'],
+            'displayName' => ['firstname'],
+            'username'    => ['nickname', 'username'],
+            'lastSeenAt'  => ['last_seen_at', 'lastseenat'],
+        ][$sourceField] ?? [];
+
+        foreach ($preferred as $alias) {
+            if (in_array($alias, $choices, true)) {
+                return $alias;
+            }
+        }
+
+        return '';
+    }
+
+    private function toBool(mixed $value): bool
+    {
+        return is_bool($value) ? $value : in_array(strtolower((string) $value), ['1', 'true', 'yes', 'on'], true);
+    }
+}

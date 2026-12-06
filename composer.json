@@ -1,0 +1,57 @@
+{
+    "name": "alexanderzlobinm1/mautic-flarum-sync-bundle",
+    "description": "Synchronize Flarum users into Mautic contacts with checkpoints and editable field mapping.",
+    "type": "mautic-plugin",
+    "license": "GPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Alexander Zlobin",
+            "role": "Maintainer"
+        }
+    ],
+    "homepage": "https://github.com/AlexanderZlobinM1/MauticFlarumSyncBundle",
+    "support": {
+        "issues": "https://github.com/AlexanderZlobinM1/MauticFlarumSyncBundle/issues",
+        "source": "https://github.com/AlexanderZlobinM1/MauticFlarumSyncBundle"
+    },
+    "keywords": [
+        "mautic",
+        "plugin",
+        "flarum",
+        "synchronization",
+        "contacts"
+    ],
+    "autoload": {
+        "psr-4": {
+            "MauticPlugin\\MauticFlarumSyncBundle\\": ""
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "MauticPlugin\\MauticFlarumSyncBundle\\Tests\\": "Tests/"
+        }
+    },
+    "extra": {
+        "install-directory-name": "MauticFlarumSyncBundle"
+    },
+    "require": {
+        "php": ">=8.1",
+        "ext-json": "*",
+        "mautic/core-lib": "^6.0 || ^7.0",
+        "symfony/http-client": "^6.0 || ^7.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5 || ^11.0"
+    },
+    "scripts": {
+        "test": "phpunit --configuration phpunit.xml.dist",
+        "lint": "find . -path './vendor' -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l",
+        "package": "bin/build-package.sh"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "composer/installers": true
+        }
+    }
+}

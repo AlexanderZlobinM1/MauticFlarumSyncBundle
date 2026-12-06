@@ -1,0 +1,109 @@
+{% extends '@MauticCore/Default/content.html.twig' %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Flarum → Mautic contacts</h2>
+</div>
+
+{% if summary.storage_error is defined %}
+    <div class="alert alert-danger">Plugin tables are not available yet: {{ summary.storage_error }}</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="panel panel-default">
+            <div class="panel-heading"><h3 class="panel-title">Run controls</h3></div>
+            <div class="panel-body">
+                <p>Connection and mapping are configured in <a href="{{ integration_url }}">Mautic integrations</a>.</p>
+                <form id="flarum-sync-test" action="{{ test_url }}" method="post" class="mb-md">
+                    <input type="hidden" name="_token" value="{{ csrf_token }}">
+                    <button class="btn btn-secondary" type="submit">Test Flarum connection</button>
+                </form>
+                <form id="flarum-sync-run" action="{{ run_url }}" method="post">
+                    <input type="hidden" name="_token" value="{{ csrf_token }}">
+                    <div class="form-group">
+                        <label for="flarum-sync-mode">Mode</label>
+                        <select id="flarum-sync-mode" name="mode" class="form-control">
+                            <option value="resume">Resume checkpoint</option>
+                            <option value="full">Full pass from offset zero</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="flarum-sync-limit">Run limit (optional)</label>
+                        <input id="flarum-sync-limit" name="limit" type="number" min="1" max="500" class="form-control">
+                    </div>
+                    <label class="checkbox-inline"><input name="dry_run" value="1" type="checkbox"> Dry-run: no contacts or checkpoint writes</label><br>
+                    <label class="checkbox-inline"><input name="reset_checkpoint" value="1" type="checkbox"> Reset checkpoint before run</label>
+                    <p class="mt-md"><button class="btn btn-primary" type="submit">Start sync</button></p>
+                </form>
+                <div id="flarum-sync-result" class="alert hide"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="panel panel-default">
+            <div class="panel-heading"><h3 class="panel-title">Current state</h3></div>
+            <div class="panel-body">
+                {% set state = summary.state|default({}) %}
+                <dl class="dl-horizontal">
+                    <dt>Checkpoint offset</dt><dd>{{ state.checkpoint_offset|default(0) }}</dd>
+                    <dt>Checkpoint user ID</dt><dd>{{ state.checkpoint_user_id|default('—') }}</dd>
+                    <dt>Completed pass</dt><dd>{{ state.completed_pass_at|default('—') }}</dd>
+                    <dt>Last run</dt><dd>{{ state.last_run_at|default('—') }}</dd>
+                    <dt>Last status</dt><dd>{{ state.last_status|default('—') }}</dd>
+                    <dt>Last error</dt><dd>{{ state.last_error|default('—') }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">Safe run log</h3></div>
+    <div class="panel-body table-responsive">
+        <table class="table table-striped">
+            <thead><tr><th>Started</th><th>Mode</th><th>Status</th><th>Processed</th><th>Created</th><th>Updated</th><th>Skipped</th><th>Errors</th><th>Checkpoint</th><th>Error</th></tr></thead>
+            <tbody>
+            {% for run in summary.recent_runs|default([]) %}
+                <tr>
+                    <td>{{ run.started_at }}</td><td>{{ run.mode }}</td><td>{{ run.status }}</td>
+                    <td>{{ run.processed }}</td><td>{{ run.created }}</td><td>{{ run.updated }}</td><td>{{ run.skipped }}</td><td>{{ run.errors }}</td>
+                    <td>{{ run.checkpoint_offset }}</td><td>{{ run.error_message|default('') }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="10">No runs recorded.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <p class="small">The log stores counters, checkpoints and sanitized error categories only. Tokens, passwords and Flarum user payloads are not stored.</p>
+    </div>
+</div>
+
+<script>
+(function () {
+    function submitJson(form, resultNode) {
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            resultNode.classList.remove('hide', 'alert-success', 'alert-danger');
+            resultNode.classList.add('alert-info');
+            resultNode.textContent = 'Working…';
+            fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-Requested-With': 'XMLHttpRequest'}})
+                .then(function (response) { return response.json(); })
+                .then(function (payload) {
+                    resultNode.classList.remove('alert-info');
+                    resultNode.classList.add(payload.ok ? 'alert-success' : 'alert-danger');
+                    resultNode.textContent = payload.ok ? (payload.message || JSON.stringify(payload.result)) : payload.message;
+                })
+                .catch(function () {
+                    resultNode.classList.remove('alert-info');
+                    resultNode.classList.add('alert-danger');
+                    resultNode.textContent = 'The request could not be completed.';
+                });
+        });
+    }
+    var result = document.getElementById('flarum-sync-result');
+    submitJson(document.getElementById('flarum-sync-test'), result);
+    submitJson(document.getElementById('flarum-sync-run'), result);
+}());
+</script>
+{% endblock %}
