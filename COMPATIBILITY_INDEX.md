@@ -8,7 +8,7 @@ Last reviewed: 2026-12-06.
 - Canonical remote: `https://github.com/AlexanderZlobinM1/MauticFlarumSyncBundle.git`
 - Branch: `main`
 - Source commit: `3e67297dc10f501773d71dfe12a9bea579819464`
-- Canonical `main` after documentation/test-only evidence updates: `5f2f085`
+- Canonical `main` after documentation/test-only evidence updates: `883138e`
 - Installable archive: `MauticFlarumSyncBundle-1.0.0.zip`
 - Archive SHA-256: `e66af078ebfdb6968248bbe1c954427262c618f22af57e9683746b5cc1159d4e`
 - Release: `https://github.com/AlexanderZlobinM1/MauticFlarumSyncBundle/releases/tag/v1.0.0`
