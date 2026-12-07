@@ -2,6 +2,12 @@
 
 All notable changes to this plugin are documented here.
 
+## [1.0.5] - 2026-12-07
+
+- Fix the Doctrine metadata column-name callback used during Mautic cache
+  compilation and fresh-install schema creation.
+- v1.0.4 is superseded by this installability patch.
+
 ## [1.0.4] - 2026-12-07
 
 - Add Doctrine metadata for the three plugin-owned tables so a fresh Mautic

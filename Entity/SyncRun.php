@@ -47,7 +47,7 @@ class SyncRun
             ->nullable()
             ->build();
         foreach (['processed', 'created', 'updated', 'skipped', 'errors', 'tagsAdded', 'checkpointOffset'] as $field) {
-            $column = preg_replace('/[A-Z]/', static fn (array $match): string => '_'.strtolower($match[0]), $field);
+            $column = preg_replace_callback('/[A-Z]/', static fn (array $match): string => '_'.strtolower($match[0]), $field);
             $builder->createField($field, Types::INTEGER)
                 ->columnName((string) $column)
                 ->option('unsigned', true)
