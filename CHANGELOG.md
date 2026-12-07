@@ -2,6 +2,13 @@
 
 All notable changes to this plugin are documented here.
 
+## [1.0.4] - 2026-12-07
+
+- Add Doctrine metadata for the three plugin-owned tables so a fresh Mautic
+  install creates the schema during the standard plugin install lifecycle.
+- Existing installations continue through the prefixed plugin migrations;
+  v1.0.3 is superseded by this schema-install patch.
+
 ## [1.0.3] - 2026-12-07
 
 - Register only concrete runtime services instead of autowiring DTOs with
