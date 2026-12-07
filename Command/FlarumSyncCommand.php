@@ -60,13 +60,14 @@ final class FlarumSyncCommand extends Command
         }
 
         $output->writeln(sprintf(
-            'Flarum sync: status=%s; processed=%d; created=%d; updated=%d; skipped=%d; errors=%d; checkpoint=%d; completed_pass=%s',
+            'Flarum sync: status=%s; processed=%d; created=%d; updated=%d; skipped=%d; errors=%d; tags_added=%d; checkpoint=%d; completed_pass=%s',
             $result['status'],
             $result['processed'],
             $result['created'],
             $result['updated'],
             $result['skipped'],
             $result['errors'],
+            $result['tags_added'],
             $result['checkpoint_offset'],
             $result['completed_pass'] ? 'yes' : 'no',
         ));

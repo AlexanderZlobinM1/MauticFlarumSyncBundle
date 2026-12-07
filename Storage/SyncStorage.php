@@ -103,6 +103,7 @@ class SyncStorage
             'updated'           => 0,
             'skipped'           => 0,
             'errors'            => 0,
+            'tags_added'        => 0,
             'checkpoint_offset' => 0,
             'error_message'     => null,
         ];
@@ -122,7 +123,7 @@ class SyncStorage
     public function recentRuns(int $limit = 20): array
     {
         return $this->connection->fetchAllAssociative(
-            'SELECT id, mode, status, started_at, completed_at, processed, created, updated, skipped, errors, checkpoint_offset, error_message FROM '.$this->table(self::RUN_TABLE).' ORDER BY id DESC LIMIT '.max(1, min(100, $limit))
+            'SELECT id, mode, status, started_at, completed_at, processed, created, updated, skipped, errors, tags_added, checkpoint_offset, error_message FROM '.$this->table(self::RUN_TABLE).' ORDER BY id DESC LIMIT '.max(1, min(100, $limit))
         );
     }
 

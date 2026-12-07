@@ -2,6 +2,16 @@
 
 All notable changes to this plugin are documented here.
 
+## [1.0.1] - 2026-12-07
+
+Optional existing Mautic tag support added before host acceptance.
+
+- Administrator-controlled tag switch and selector populated only from existing tags.
+- Idempotently adds the selected tag without removing existing tags or creating a replacement.
+- Dry-run, counters and the safe run log report tag additions.
+- Update migration adds the tag counter to existing installations.
+- Focused disabled, selected, repeated and deleted-tag tests.
+
 ## [1.0.0] - 2026-12-06
 
 Initial immutable v1 release candidate for Flarum users → Mautic contacts.

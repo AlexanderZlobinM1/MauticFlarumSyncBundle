@@ -6,6 +6,7 @@ namespace MauticPlugin\MauticFlarumSyncBundle\Sync;
 
 use DateTimeInterface;
 use Mautic\LeadBundle\Entity\Lead;
+use Mautic\LeadBundle\Entity\Tag;
 use Mautic\LeadBundle\Model\FieldModel;
 use Mautic\LeadBundle\Model\LeadModel;
 use MauticPlugin\MauticFlarumSyncBundle\Api\FlarumUser;
@@ -25,10 +26,11 @@ class ContactSynchronizer
     ) {
     }
 
-    /** @return array{status: string, contact_id: ?int, hash: string, error: ?string} */
+    /** @return array{status: string, contact_id: ?int, hash: string, error: ?string, tag_added: bool} */
     public function synchronize(FlarumUser $user, FlarumSyncSettings $settings, bool $dryRun): array
     {
         $this->validateMapping($settings);
+        $tag = $this->configuredTag($settings);
         $sourceValues = $user->toScalarArray();
         $mappedValues = [];
         foreach (FlarumSyncSettings::SOURCE_FIELDS as $sourceField) {
@@ -51,7 +53,7 @@ class ContactSynchronizer
                 $this->saveMap($user, null, null, 'skipped', $error, false);
             }
 
-            return ['status' => 'skipped', 'contact_id' => null, 'hash' => $hash, 'error' => $error];
+            return ['status' => 'skipped', 'contact_id' => null, 'hash' => $hash, 'error' => $error, 'tag_added' => false];
         }
 
         $savedMap = $this->storage->findMapping($user->id);
@@ -69,7 +71,7 @@ class ContactSynchronizer
                     $this->saveMap($user, null, $hash, 'ambiguous', $error, false);
                 }
 
-                return ['status' => 'ambiguous', 'contact_id' => null, 'hash' => $hash, 'error' => $error];
+                return ['status' => 'ambiguous', 'contact_id' => null, 'hash' => $hash, 'error' => $error, 'tag_added' => false];
             }
             $contact = $matches[0] ?? new Lead();
         }
@@ -83,27 +85,37 @@ class ContactSynchronizer
         }
 
         $isNew = null === $contact->getId();
-        if (!$isNew && [] === $changedValues) {
+        $tagAlreadyPresent = null !== $tag && $this->hasTag($contact, $tag);
+        if (!$isNew && [] === $changedValues && ($tagAlreadyPresent || null === $tag)) {
             if (!$dryRun) {
                 $this->saveMap($user, (int) $contact->getId(), $hash, 'unchanged', null, false);
             }
 
-            return ['status' => 'unchanged', 'contact_id' => (int) $contact->getId(), 'hash' => $hash, 'error' => null];
+            return ['status' => 'unchanged', 'contact_id' => (int) $contact->getId(), 'hash' => $hash, 'error' => null, 'tag_added' => false];
         }
 
+        $tagAdded = null !== $tag && !$tagAlreadyPresent;
         if (!$dryRun) {
             if ([] !== $changedValues) {
                 $this->leadModel->setFieldValues($contact, $changedValues, true, false);
+            }
+            if ($tagAdded) {
+                $contact->addTag($tag);
+            }
+            if ($isNew || [] !== $changedValues || $tagAdded) {
                 $this->leadModel->saveEntity($contact);
             }
-            $this->saveMap($user, (int) $contact->getId(), $hash, $isNew ? 'created' : 'updated', null, true);
+            $this->saveMap($user, (int) $contact->getId(), $hash, $isNew ? 'created' : ($tagAdded && [] === $changedValues ? 'tagged' : 'updated'), null, true);
         }
 
+        $status = $isNew ? 'created' : ($tagAdded && [] === $changedValues ? 'tagged' : 'updated');
+
         return [
-            'status'     => $isNew ? 'created' : 'updated',
+            'status'     => $status,
             'contact_id' => null === $contact->getId() ? null : (int) $contact->getId(),
             'hash'       => $hash,
             'error'      => null,
+            'tag_added'  => $tagAdded,
         ];
     }
 
@@ -121,6 +133,36 @@ class ContactSynchronizer
                 throw new FlarumSyncException(sprintf('Configured Mautic contact field "%s" is unavailable or unpublished.', $alias));
             }
         }
+    }
+
+    private function configuredTag(FlarumSyncSettings $settings): ?Tag
+    {
+        if (!$settings->addTag) {
+            return null;
+        }
+        if (null === $settings->tagId) {
+            throw new FlarumSyncException('Adding a tag is enabled, but no existing Mautic tag is selected.');
+        }
+
+        $tags = $this->leadModel->getTagRepository()->getTagById($settings->tagId);
+        foreach ($tags as $tag) {
+            if ($tag instanceof Tag && (int) $tag->getId() === $settings->tagId) {
+                return $tag;
+            }
+        }
+
+        throw new FlarumSyncException(sprintf('Configured Mautic tag #%d no longer exists; choose an existing tag or disable tag adding.', $settings->tagId));
+    }
+
+    private function hasTag(Lead $contact, Tag $tag): bool
+    {
+        foreach ($contact->getTags() as $existingTag) {
+            if ($existingTag instanceof Tag && (int) $existingTag->getId() === (int) $tag->getId()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function saveMap(FlarumUser $user, ?int $contactId, ?string $hash, string $status, ?string $error, bool $synced): void

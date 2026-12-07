@@ -20,6 +20,8 @@ final class FlarumSyncSettings
         public readonly string $matchField,
         /** @var array<string, string> */
         public readonly array $mapping,
+        public readonly bool $addTag,
+        public readonly ?int $tagId,
     ) {
     }
 
@@ -28,6 +30,7 @@ final class FlarumSyncSettings
     {
         $authMethod = (string) ($keys['auth_method'] ?? 'api_key');
         $matchField = (string) ($keys['match_field'] ?? 'email');
+        $tagId      = is_numeric($keys['tag_id'] ?? null) && (int) $keys['tag_id'] > 0 ? (int) $keys['tag_id'] : null;
         $mapping = [];
         foreach (self::SOURCE_FIELDS as $field) {
             $mapping[$field] = trim((string) ($keys['map_'.$field] ?? ''));
@@ -44,6 +47,8 @@ final class FlarumSyncSettings
             self::boundedInt($keys['batch_size'] ?? 50, 1, 500, 50),
             in_array($matchField, self::SOURCE_FIELDS, true) ? $matchField : 'email',
             $mapping,
+            self::toBool($keys['add_tag'] ?? false),
+            $tagId,
         );
     }
 

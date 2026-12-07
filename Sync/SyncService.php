@@ -43,6 +43,7 @@ final class SyncService
             'updated' => 0,
             'skipped' => 0,
             'errors' => 0,
+            'tags_added' => 0,
             'checkpoint_offset' => 0,
             'completed_pass' => false,
             'error' => null,
@@ -58,6 +59,9 @@ final class SyncService
             }
             if ('' === ($settings->mapping[$settings->matchField] ?? '')) {
                 throw new FlarumSyncException('The selected Flarum match field has no Mautic mapping.');
+            }
+            if ($settings->addTag && null === $settings->tagId) {
+                throw new FlarumSyncException('Adding a tag is enabled, but no existing Mautic tag is selected.');
             }
             if ($resetCheckpoint && !$dryRun) {
                 $this->storage->resetCheckpoint();
@@ -103,12 +107,15 @@ final class SyncService
                         $key = $outcome['status'];
                         if ('created' === $key) {
                             ++$result['created'];
-                        } elseif ('updated' === $key) {
+                        } elseif (in_array($key, ['updated', 'tagged'], true)) {
                             ++$result['updated'];
                         } elseif (in_array($key, ['skipped', 'unchanged'], true)) {
                             ++$result['skipped'];
                         } elseif (in_array($key, ['ambiguous', 'error'], true)) {
                             ++$result['errors'];
+                        }
+                        if (!empty($outcome['tag_added'])) {
+                            ++$result['tags_added'];
                         }
                     } catch (\Throwable $exception) {
                         ++$result['errors'];
@@ -167,6 +174,7 @@ final class SyncService
                 'updated'           => $result['updated'],
                 'skipped'           => $result['skipped'],
                 'errors'            => $result['errors'],
+                'tags_added'        => $result['tags_added'],
                 'checkpoint_offset' => $result['checkpoint_offset'],
                 'error_message'     => $result['error'],
             ]);

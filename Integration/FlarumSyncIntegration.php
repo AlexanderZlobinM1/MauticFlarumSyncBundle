@@ -192,6 +192,20 @@ class FlarumSyncIntegration extends AbstractIntegration
                 'attr'     => ['class' => 'form-control', 'min' => 1, 'max' => 500],
                 'help'     => 'Maximum number of users processed by one manual or CLI run.',
             ]);
+            $builder->add('add_tag', YesNoButtonGroupType::class, [
+                'label' => 'flarum_sync.add_tag.label',
+                'data'  => $this->toBool($data['add_tag'] ?? false),
+                'help'  => 'flarum_sync.add_tag.help',
+            ]);
+            $builder->add('tag_id', ChoiceType::class, [
+                'label'       => 'flarum_sync.tag.label',
+                'required'    => false,
+                'placeholder' => 'flarum_sync.tag.none',
+                'choices'     => $this->tagChoices(),
+                'data'        => (string) ($data['tag_id'] ?? ''),
+                'attr'        => ['class' => 'form-control'],
+                'help'        => 'flarum_sync.tag.help',
+            ]);
         }
 
         if ('features' === $formArea || 'mapping' === $formArea) {
@@ -259,6 +273,24 @@ class FlarumSyncIntegration extends AbstractIntegration
         $choices = [];
         foreach ($fields as $alias => $label) {
             $choices[sprintf('%s (%s)', (string) $label, (string) $alias)] = (string) $alias;
+        }
+
+        return $choices;
+    }
+
+    /** @return array<string, int> */
+    private function tagChoices(): array
+    {
+        $choices = [];
+        foreach ($this->leadModel->getTagRepository()->getSimpleList(null, [], 'tag', 'id') as $tag) {
+            if (!is_array($tag) || !is_numeric($tag['value'] ?? null)) {
+                continue;
+            }
+            $id    = (int) $tag['value'];
+            $label = trim((string) ($tag['label'] ?? ''));
+            if ($id > 0 && '' !== $label) {
+                $choices[sprintf('%s (#%d)', $label, $id)] = $id;
+            }
         }
 
         return $choices;

@@ -27,9 +27,9 @@ checkout (the build helper is intentionally excluded from the installable
 archive):
 
 ```bash
-bin/build-package.sh v1.0.0 build/MauticFlarumSyncBundle-1.0.0.zip
-sha256sum build/MauticFlarumSyncBundle-1.0.0.zip
-# macOS alternative: shasum -a 256 build/MauticFlarumSyncBundle-1.0.0.zip
+bin/build-package.sh v1.0.1 build/MauticFlarumSyncBundle-1.0.1.zip
+sha256sum build/MauticFlarumSyncBundle-1.0.1.zip
+# macOS alternative: shasum -a 256 build/MauticFlarumSyncBundle-1.0.1.zip
 ```
 
 The package root is `MauticFlarumSyncBundle/`. Tests and Git metadata are
@@ -76,10 +76,21 @@ creates a custom field automatically. Unmapped contact fields are not written.
 If the selected Flarum email is not confirmed in Flarum, the plugin still
 maps the value; it does not invent verification or change Flarum's status.
 
+## Optional Mautic tag
+
+The feature settings contain an **Add tag to synchronized contacts** switch
+and a selector populated only from already existing Mautic tags. The default is
+off. When enabled, the selected tag is added idempotently; existing contact
+tags are preserved, and a later setting change does not remove the old tag.
+The plugin never creates a tag automatically. If the selected tag is deleted
+after configuration, the run stops with a clear safe error before advancing
+the checkpoint; choose another existing tag or disable the option.
+
 ## Running and checkpoints
 
 The dashboard offers connection test, manual resume/full runs, dry-run, reset
-checkpoint, counters and a safe run log. The CLI command is:
+checkpoint, counters including `tags_added`, and a safe run log. The CLI
+command is:
 
 ```bash
 php bin/console mautic:flarum:sync [--limit=50] [--resume|--full] \

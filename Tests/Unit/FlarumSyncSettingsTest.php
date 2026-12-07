@@ -25,6 +25,8 @@ final class FlarumSyncSettingsTest extends TestCase
             'map_username'   => 'nickname',
             'map_lastSeenAt' => 'last_seen_at',
             'map_password'   => 'password',
+            'add_tag'        => 'yes',
+            'tag_id'         => '7',
         ]);
 
         self::assertSame('https://forum.example.test/', $settings->baseUrl);
@@ -36,6 +38,8 @@ final class FlarumSyncSettingsTest extends TestCase
         self::assertSame(500, $settings->batchSize);
         self::assertSame('email', $settings->matchField);
         self::assertSame(['email' => 'email', 'displayName' => 'firstname', 'username' => 'nickname', 'lastSeenAt' => 'last_seen_at'], $settings->mapping);
+        self::assertTrue($settings->addTag);
+        self::assertSame(7, $settings->tagId);
     }
 
     public function testClientSettingsDoNotExposeMappingOrUnexpectedKeys(): void

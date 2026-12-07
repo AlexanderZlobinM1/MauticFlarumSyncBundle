@@ -55,6 +55,7 @@ final class Version_1_0_0 extends AbstractMigration
             '`updated` INT UNSIGNED NOT NULL DEFAULT 0,' .
             '`skipped` INT UNSIGNED NOT NULL DEFAULT 0,' .
             '`errors` INT UNSIGNED NOT NULL DEFAULT 0,' .
+            '`tags_added` INT UNSIGNED NOT NULL DEFAULT 0,' .
             '`checkpoint_offset` INT UNSIGNED NOT NULL DEFAULT 0,' .
             '`error_message` TEXT DEFAULT NULL,' .
             'PRIMARY KEY (`id`), INDEX `idx_flarum_sync_run_status` (`status`), INDEX `idx_flarum_sync_run_started` (`started_at`)' .

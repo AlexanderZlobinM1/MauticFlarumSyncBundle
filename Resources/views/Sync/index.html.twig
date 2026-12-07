@@ -62,16 +62,16 @@
     <div class="panel-heading"><h3 class="panel-title">Safe run log</h3></div>
     <div class="panel-body table-responsive">
         <table class="table table-striped">
-            <thead><tr><th>Started</th><th>Mode</th><th>Status</th><th>Processed</th><th>Created</th><th>Updated</th><th>Skipped</th><th>Errors</th><th>Checkpoint</th><th>Error</th></tr></thead>
+            <thead><tr><th>Started</th><th>Mode</th><th>Status</th><th>Processed</th><th>Created</th><th>Updated</th><th>Skipped</th><th>Errors</th><th>Tags added</th><th>Checkpoint</th><th>Error</th></tr></thead>
             <tbody>
             {% for run in summary.recent_runs|default([]) %}
                 <tr>
                     <td>{{ run.started_at }}</td><td>{{ run.mode }}</td><td>{{ run.status }}</td>
-                    <td>{{ run.processed }}</td><td>{{ run.created }}</td><td>{{ run.updated }}</td><td>{{ run.skipped }}</td><td>{{ run.errors }}</td>
+                    <td>{{ run.processed }}</td><td>{{ run.created }}</td><td>{{ run.updated }}</td><td>{{ run.skipped }}</td><td>{{ run.errors }}</td><td>{{ run.tags_added|default(0) }}</td>
                     <td>{{ run.checkpoint_offset }}</td><td>{{ run.error_message|default('') }}</td>
                 </tr>
             {% else %}
-                <tr><td colspan="10">No runs recorded.</td></tr>
+                <tr><td colspan="11">No runs recorded.</td></tr>
             {% endfor %}
             </tbody>
         </table>
