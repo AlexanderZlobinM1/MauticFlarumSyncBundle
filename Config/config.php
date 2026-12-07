@@ -8,7 +8,7 @@ use MauticPlugin\MauticFlarumSyncBundle\Integration\FlarumSyncIntegration;
 return [
     'name'         => 'Flarum Sync',
     'description'  => 'Synchronizes Flarum users into Mautic contacts with safe, resumable batches.',
-    'version'      => '1.0.7',
+    'version'      => '1.0.8',
     'author'       => 'Alexander Zlobin',
     'license'      => 'GPL-3.0-or-later',
     'homepage'     => 'https://github.com/AlexanderZlobinM1/MauticFlarumSyncBundle',

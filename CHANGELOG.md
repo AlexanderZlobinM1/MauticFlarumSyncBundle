@@ -2,6 +2,12 @@
 
 All notable changes to this plugin are documented here.
 
+## [1.0.8] - 2026-12-07
+
+- Safely consolidate empty duplicate table variants left by failed prefix
+  repairs, preserving a single non-empty variant and refusing ambiguous data.
+- v1.0.7 is superseded by this corrective migration.
+
 ## [1.0.7] - 2026-12-07
 
 - Correctly normalize database-qualified schema names while repairing the
