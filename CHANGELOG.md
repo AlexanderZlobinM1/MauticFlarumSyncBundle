@@ -2,6 +2,12 @@
 
 All notable changes to this plugin are documented here.
 
+## [1.0.7] - 2026-12-07
+
+- Correctly normalize database-qualified schema names while repairing the
+  prefix, including the Mautic 7.1.3 migration environment.
+- v1.0.6 is superseded; the repair remains a standard plugin migration.
+
 ## [1.0.6] - 2026-12-07
 
 - Repair the legacy unprefixed tables produced by the Mautic 7.1.3 migration

@@ -11,6 +11,9 @@ final class Version_1_0_6 extends AbstractMigration
 {
     private ?string $detectedPrefix = null;
 
+    /** @var array<string, string> */
+    private array $sourceTables = [];
+
     protected function isApplicable(Schema $schema): bool
     {
         $prefix = $this->detectPrefix($schema);
@@ -21,12 +24,22 @@ final class Version_1_0_6 extends AbstractMigration
         }
 
         $legacyTables = ['flarum_sync_map', 'flarum_sync_state', 'flarum_sync_runs'];
+        $sourceTables = [];
 
         foreach ($legacyTables as $table) {
-            if (!$schema->hasTable($table) || $schema->hasTable($prefix.$table)) {
+            if ($schema->hasTable($prefix.$table)) {
                 return false;
             }
+
+            $source = $this->findTable($schema, $table) ?? $this->findTable($schema, $prefix.$table);
+            if (null === $source) {
+                return false;
+            }
+
+            $sourceTables[$table] = $source;
         }
+
+        $this->sourceTables = $sourceTables;
 
         return true;
     }
@@ -37,23 +50,42 @@ final class Version_1_0_6 extends AbstractMigration
             return;
         }
 
-        $prefix = $this->detectedPrefix;
-        $this->addSql(
-            'RENAME TABLE '
-            .'`flarum_sync_map` TO `'.$prefix.'flarum_sync_map`, '
-            .'`flarum_sync_state` TO `'.$prefix.'flarum_sync_state`, '
-            .'`flarum_sync_runs` TO `'.$prefix.'flarum_sync_runs`'
-        );
+        $quote = static fn (string $table): string => '`'.str_replace('`', '``', $table).'`';
+        $renames = [];
+        foreach ($this->sourceTables as $table => $source) {
+            $renames[] = $quote($source).' TO '.$quote($this->detectedPrefix.$table);
+        }
+
+        $this->addSql('RENAME TABLE '.implode(', ', $renames));
     }
 
     private function detectPrefix(Schema $schema): string
     {
         foreach ($schema->getTableNames() as $table) {
-            if (str_ends_with($table, '_plugins')) {
-                return substr($table, 0, -strlen('plugins'));
+            $normalized = $this->normalizeTableName($table);
+            if (str_ends_with($normalized, '_plugins')) {
+                return substr($normalized, 0, -strlen('plugins'));
             }
         }
 
         return '';
+    }
+
+    private function findTable(Schema $schema, string $normalizedName): ?string
+    {
+        foreach ($schema->getTableNames() as $table) {
+            if ($normalizedName === $this->normalizeTableName($table)) {
+                return $table;
+            }
+        }
+
+        return null;
+    }
+
+    private function normalizeTableName(string $table): string
+    {
+        $separator = strrpos($table, '.');
+
+        return false === $separator ? $table : substr($table, $separator + 1);
     }
 }

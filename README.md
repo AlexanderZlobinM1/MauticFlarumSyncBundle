@@ -22,7 +22,7 @@ Install the immutable release package into Mautic's `plugins/` directory as
 workflow. Mautic migrations create the three prefixed plugin tables; no manual
 SQL is required. The plugin remains disabled until an operator enables it.
 
-Use v1.0.6 or a later immutable release. v1.0.1 through v1.0.5 are superseded because this
+Use v1.0.7 or a later immutable release. v1.0.1 through v1.0.6 are superseded because this
 patch adds the standard Symfony/Mautic dependency-injection extension required
 for plugin service discovery, registers only concrete runtime services during
 Mautic cache compilation, and supplies Doctrine metadata for initial schema
@@ -35,9 +35,9 @@ checkout (the build helper is intentionally excluded from the installable
 archive):
 
 ```bash
-bin/build-package.sh v1.0.6 build/MauticFlarumSyncBundle-1.0.6.zip
-sha256sum build/MauticFlarumSyncBundle-1.0.6.zip
-# macOS alternative: shasum -a 256 build/MauticFlarumSyncBundle-1.0.6.zip
+bin/build-package.sh v1.0.7 build/MauticFlarumSyncBundle-1.0.7.zip
+sha256sum build/MauticFlarumSyncBundle-1.0.7.zip
+# macOS alternative: shasum -a 256 build/MauticFlarumSyncBundle-1.0.7.zip
 ```
 
 The package root is `MauticFlarumSyncBundle/`. Tests and Git metadata are
