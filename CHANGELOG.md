@@ -2,6 +2,13 @@
 
 All notable changes to this plugin are documented here.
 
+## [1.0.6] - 2026-12-07
+
+- Repair the legacy unprefixed tables produced by the Mautic 7.1.3 migration
+  environment by renaming all three tables to the detected Mautic prefix.
+- v1.0.5 is superseded by this prefix-correction patch; no manual SQL is
+  required.
+
 ## [1.0.5] - 2026-12-07
 
 - Fix the Doctrine metadata column-name callback used during Mautic cache
