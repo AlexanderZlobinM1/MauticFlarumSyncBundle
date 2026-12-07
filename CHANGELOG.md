@@ -2,6 +2,12 @@
 
 All notable changes to this plugin are documented here.
 
+## [1.0.2] - 2026-12-07
+
+- Add the standard Symfony/Mautic dependency-injection extension so Mautic 7
+  discovers the plugin services during cache compilation and plugin reload.
+- v1.0.1 is superseded by this installability patch.
+
 ## [1.0.1] - 2026-12-07
 
 Optional existing Mautic tag support added before host acceptance.

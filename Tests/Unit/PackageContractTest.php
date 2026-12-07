@@ -16,6 +16,7 @@ final class PackageContractTest extends TestCase
 
         self::assertSame('GPL-3.0-or-later', $composer['license']);
         self::assertSame('mautic-plugin', $composer['type']);
+        self::assertFileExists(__DIR__.'/../../DependencyInjection/MauticFlarumSyncExtension.php');
         self::assertStringContainsString('`GET /api/users`', $algorithm);
         self::assertStringContainsString('lastSeenAt', $algorithm);
         self::assertStringContainsString('не', $algorithm);
