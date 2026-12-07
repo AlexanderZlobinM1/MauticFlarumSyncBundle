@@ -2,6 +2,12 @@
 
 All notable changes to this plugin are documented here.
 
+## [1.0.3] - 2026-12-07
+
+- Register only concrete runtime services instead of autowiring DTOs with
+  scalar constructors during Mautic 7 container compilation.
+- v1.0.2 is superseded by this Mautic 7.1.3 installability patch.
+
 ## [1.0.2] - 2026-12-07
 
 - Add the standard Symfony/Mautic dependency-injection extension so Mautic 7
