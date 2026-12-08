@@ -137,8 +137,11 @@ class FlarumSyncIntegration extends AbstractIntegration
                 'label'    => 'Flarum base URL',
                 'required' => true,
                 'data'     => (string) ($data['base_url'] ?? ''),
-                'attr'     => ['class' => 'form-control', 'placeholder' => 'https://forum.example.test'],
-                'help'     => 'The plugin calls the official /api/users JSON:API endpoint.',
+                'attr'     => [
+                    'class'       => 'form-control',
+                    'placeholder' => 'https://forum.example.test',
+                    'title'       => $this->translator->trans('flarum_sync.base_url.help'),
+                ],
             ]);
             $builder->add('auth_method', ChoiceType::class, [
                 'label'    => 'Authentication method',
@@ -149,15 +152,21 @@ class FlarumSyncIntegration extends AbstractIntegration
                     'Flarum access token' => 'access_token',
                     'No authentication (public fields only)' => 'none',
                 ],
-                'attr' => ['class' => 'form-control'],
+                'attr' => [
+                    'class' => 'form-control',
+                    'title' => $this->translator->trans('flarum_sync.auth_method.help'),
+                ],
             ]);
             $builder->add('flarum_token', PasswordType::class, [
                 'label'    => 'Flarum API key or access token',
                 'required' => false,
                 'mapped'   => true,
                 'data'     => '',
-                'attr'     => ['class' => 'form-control', 'autocomplete' => 'new-password'],
-                'help'     => 'Stored encrypted by Mautic. Leave blank to keep the current token. Never include it in logs.',
+                'attr'     => [
+                    'class'        => 'form-control',
+                    'autocomplete' => 'new-password',
+                    'title'        => $this->translator->trans('flarum_sync.token.help'),
+                ],
             ]);
         }
 
@@ -166,45 +175,61 @@ class FlarumSyncIntegration extends AbstractIntegration
                 'label'    => 'HTTP timeout (seconds)',
                 'required' => true,
                 'data'     => (int) ($data['timeout'] ?? 20),
-                'attr'     => ['class' => 'form-control', 'min' => 1, 'max' => 300],
+                'attr'     => [
+                    'class' => 'form-control',
+                    'min'   => 1,
+                    'max'   => 300,
+                    'title' => $this->translator->trans('flarum_sync.timeout.help'),
+                ],
             ]);
             $builder->add('verify_tls', YesNoButtonGroupType::class, [
                 'label' => 'Verify TLS certificates',
                 'data'  => $this->toBool($data['verify_tls'] ?? true),
+                'attr'  => ['title' => $this->translator->trans('flarum_sync.verify_tls.help')],
             ]);
             $builder->add('retries', IntegerType::class, [
                 'label'    => 'Retries for transport/429/5xx errors',
                 'required' => true,
                 'data'     => (int) ($data['retries'] ?? 3),
-                'attr'     => ['class' => 'form-control', 'min' => 0, 'max' => 10],
+                'attr'     => [
+                    'class' => 'form-control',
+                    'min'   => 0,
+                    'max'   => 10,
+                    'title' => $this->translator->trans('flarum_sync.retries.help'),
+                ],
             ]);
             $builder->add('page_size', IntegerType::class, [
                 'label'    => 'Flarum page size',
                 'required' => true,
                 'data'     => (int) ($data['page_size'] ?? 50),
-                'attr'     => ['class' => 'form-control', 'min' => 1, 'max' => 100],
-                'help'     => 'Sent as page[limit]; the users endpoint is never loaded in one unbounded request.',
+                'attr'     => [
+                    'class' => 'form-control',
+                    'min'   => 1,
+                    'max'   => 100,
+                    'title' => $this->translator->trans('flarum_sync.page_size.help'),
+                ],
             ]);
             $builder->add('batch_size', IntegerType::class, [
                 'label'    => 'Run limit / batch size',
                 'required' => true,
                 'data'     => (int) ($data['batch_size'] ?? 50),
-                'attr'     => ['class' => 'form-control', 'min' => 1, 'max' => 500],
-                'help'     => 'Maximum number of users processed by one manual or CLI run.',
+                'attr'     => [
+                    'class' => 'form-control',
+                    'min'   => 1,
+                    'max'   => 500,
+                    'title' => $this->translator->trans('flarum_sync.batch_size.help'),
+                ],
             ]);
-            $builder->add('add_tag', YesNoButtonGroupType::class, [
-                'label' => 'flarum_sync.add_tag.label',
-                'data'  => $this->toBool($data['add_tag'] ?? false),
-                'help'  => 'flarum_sync.add_tag.help',
-            ]);
-            $builder->add('tag_id', ChoiceType::class, [
-                'label'       => 'flarum_sync.tag.label',
-                'required'    => false,
-                'placeholder' => 'flarum_sync.tag.none',
-                'choices'     => $this->tagChoices(),
-                'data'        => (string) ($data['tag_id'] ?? ''),
-                'attr'        => ['class' => 'form-control'],
-                'help'        => 'flarum_sync.tag.help',
+            $builder->add('tag_ids', ChoiceType::class, [
+                'label'    => 'flarum_sync.tag.label',
+                'required' => false,
+                'choices'  => $this->tagChoices(),
+                'multiple' => true,
+                'data'     => $this->tagIds($data),
+                'attr'     => [
+                    'class' => 'form-control',
+                    'title' => $this->translator->trans('flarum_sync.tag.help'),
+                ],
             ]);
         }
 
@@ -220,17 +245,22 @@ class FlarumSyncIntegration extends AbstractIntegration
                     'username'    => 'username',
                     'lastSeenAt'  => 'lastSeenAt',
                 ],
-                'attr' => ['class' => 'form-control'],
-                'help' => 'The selected Flarum field is looked up through its mapped Mautic alias. Multiple matches are an explicit error.',
+                'attr' => [
+                    'class' => 'form-control',
+                    'title' => $this->translator->trans('flarum_sync.match_field.help'),
+                ],
             ]);
             foreach (FlarumSyncSettings::SOURCE_FIELDS as $sourceField) {
                 $builder->add('map_'.$sourceField, ChoiceType::class, [
                     'label'       => 'Flarum '.$sourceField.' → Mautic contact field',
                     'required'    => false,
                     'placeholder' => '— not mapped —',
-                'choices'     => $choices,
+                    'choices'     => $choices,
                     'data'        => (string) ($data['map_'.$sourceField] ?? $this->defaultMapping($sourceField, $choices)),
-                    'attr'        => ['class' => 'form-control'],
+                    'attr'        => [
+                        'class' => 'form-control',
+                        'title' => $this->translator->trans('flarum_sync.mapping.help'),
+                    ],
                 ]);
             }
         }
@@ -294,6 +324,24 @@ class FlarumSyncIntegration extends AbstractIntegration
         }
 
         return $choices;
+    }
+
+    /** @param array<string, mixed> $data @return list<int> */
+    private function tagIds(array $data): array
+    {
+        $rawIds = $data['tag_ids'] ?? null;
+        if (!is_array($rawIds)) {
+            $rawIds = [];
+        }
+
+        $ids = [];
+        foreach ($rawIds as $rawId) {
+            if (is_numeric($rawId) && (int) $rawId > 0) {
+                $ids[(int) $rawId] = (int) $rawId;
+            }
+        }
+
+        return array_values($ids);
     }
 
     /** @param array<string, string> $choices */

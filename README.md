@@ -22,7 +22,7 @@ Install the immutable release package into Mautic's `plugins/` directory as
 workflow. Mautic migrations create the three prefixed plugin tables; no manual
 SQL is required. The plugin remains disabled until an operator enables it.
 
-Use v1.0.8 or a later immutable release. v1.0.1 through v1.0.7 are superseded because this
+Use v1.0.9 or a later immutable release. v1.0.1 through v1.0.8 are superseded because this
 patch adds the standard Symfony/Mautic dependency-injection extension required
 for plugin service discovery, registers only concrete runtime services during
 Mautic cache compilation, and supplies Doctrine metadata for initial schema
@@ -38,9 +38,9 @@ checkout (the build helper is intentionally excluded from the installable
 archive):
 
 ```bash
-bin/build-package.sh v1.0.8 build/MauticFlarumSyncBundle-1.0.8.zip
-sha256sum build/MauticFlarumSyncBundle-1.0.8.zip
-# macOS alternative: shasum -a 256 build/MauticFlarumSyncBundle-1.0.8.zip
+bin/build-package.sh v1.0.9 build/MauticFlarumSyncBundle-1.0.9.zip
+sha256sum build/MauticFlarumSyncBundle-1.0.9.zip
+# macOS alternative: shasum -a 256 build/MauticFlarumSyncBundle-1.0.9.zip
 ```
 
 The package root is `MauticFlarumSyncBundle/`. Tests and Git metadata are
@@ -89,13 +89,16 @@ maps the value; it does not invent verification or change Flarum's status.
 
 ## Optional Mautic tag
 
-The feature settings contain an **Add tag to synchronized contacts** switch
-and a selector populated only from already existing Mautic tags. The default is
-off. When enabled, the selected tag is added idempotently; existing contact
-tags are preserved, and a later setting change does not remove the old tag.
-The plugin never creates a tag automatically. If the selected tag is deleted
-after configuration, the run stops with a clear safe error before advancing
-the checkpoint; choose another existing tag or disable the option.
+The feature settings contain a multi-select populated only from already
+existing Mautic tags. If one or more tags are selected, each selected tag is
+added idempotently; an empty selection adds no tags. Existing contact tags are
+preserved, and a later setting change does not remove an old tag. The plugin
+never creates a tag automatically. If a selected tag is deleted after
+configuration, the run stops with a clear safe error before advancing the
+checkpoint; choose another existing tag or leave the selection empty.
+
+Field explanations are available as hover tooltips and are not rendered as
+paragraphs below the controls.
 
 ## Running and checkpoints
 

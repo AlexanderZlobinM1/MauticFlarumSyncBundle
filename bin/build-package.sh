@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ref="${1:-HEAD}"
-out="${2:-build/MauticFlarumSyncBundle-1.0.8.zip}"
+out="${2:-build/MauticFlarumSyncBundle-1.0.9.zip}"
 mkdir -p "$(dirname "$out")"
 rm -f "$out" "$out.sha256"
 git archive --format=zip --prefix=MauticFlarumSyncBundle/ --output="$out" "$ref"

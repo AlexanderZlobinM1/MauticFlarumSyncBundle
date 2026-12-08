@@ -41,8 +41,7 @@ final class SyncServiceDryRunTest extends TestCase
             'page_size'   => 1,
             'batch_size'  => 1,
             'map_email'   => 'email',
-            'add_tag'     => true,
-            'tag_id'      => 7,
+            'tag_ids'     => [7, 8],
         ]));
 
         $integrationHelper = $this->createMock(IntegrationHelper::class);
@@ -52,7 +51,7 @@ final class SyncServiceDryRunTest extends TestCase
         $synchronizer->expects(self::once())
             ->method('synchronize')
             ->with(self::anything(), self::isInstanceOf(FlarumSyncSettings::class), true)
-            ->willReturn(['status' => 'created', 'contact_id' => null, 'hash' => 'dry-run-hash', 'error' => null, 'tag_added' => true]);
+            ->willReturn(['status' => 'created', 'contact_id' => null, 'hash' => 'dry-run-hash', 'error' => null, 'tags_added' => 2]);
 
         $storage = $this->createMock(SyncStorage::class);
         $storage->expects(self::once())->method('state')->willReturn([
@@ -62,7 +61,7 @@ final class SyncServiceDryRunTest extends TestCase
         $storage->expects(self::once())->method('startRun')->willReturn(1);
         $storage->expects(self::once())->method('finishRun')->with(
             1,
-            self::callback(static fn (array $values): bool => 1 === $values['tags_added'])
+            self::callback(static fn (array $values): bool => 2 === $values['tags_added'])
         );
         $storage->expects(self::never())->method('checkpoint');
         $storage->expects(self::never())->method('resetCheckpoint');
@@ -86,7 +85,7 @@ final class SyncServiceDryRunTest extends TestCase
         self::assertSame('partial', $result['status']);
         self::assertSame(1, $result['processed']);
         self::assertSame(1, $result['created']);
-        self::assertSame(1, $result['tags_added']);
+        self::assertSame(2, $result['tags_added']);
         self::assertSame(1, $result['checkpoint_offset']);
     }
 }

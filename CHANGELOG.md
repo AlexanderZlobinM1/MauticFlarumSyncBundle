@@ -2,6 +2,14 @@
 
 All notable changes to this plugin are documented here.
 
+## [1.0.9] - 2026-12-08
+
+- Replace the single tag switch and selector with an optional multi-select of
+  existing Mautic tags: an empty selection adds no tags.
+- Existing contact tags remain untouched and selected tags stay idempotent.
+- Render every field hint as a translated hover tooltip instead of text below
+  the field, with English, Russian and Serbian locale coverage.
+
 ## [1.0.8] - 2026-12-07
 
 - Safely consolidate empty duplicate table variants left by failed prefix

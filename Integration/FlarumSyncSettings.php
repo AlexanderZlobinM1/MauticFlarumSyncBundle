@@ -20,8 +20,8 @@ final class FlarumSyncSettings
         public readonly string $matchField,
         /** @var array<string, string> */
         public readonly array $mapping,
-        public readonly bool $addTag,
-        public readonly ?int $tagId,
+        /** @var list<int> */
+        public readonly array $tagIds,
     ) {
     }
 
@@ -30,7 +30,7 @@ final class FlarumSyncSettings
     {
         $authMethod = (string) ($keys['auth_method'] ?? 'api_key');
         $matchField = (string) ($keys['match_field'] ?? 'email');
-        $tagId      = is_numeric($keys['tag_id'] ?? null) && (int) $keys['tag_id'] > 0 ? (int) $keys['tag_id'] : null;
+        $tagIds = self::tagIds($keys);
         $mapping = [];
         foreach (self::SOURCE_FIELDS as $field) {
             $mapping[$field] = trim((string) ($keys['map_'.$field] ?? ''));
@@ -47,8 +47,7 @@ final class FlarumSyncSettings
             self::boundedInt($keys['batch_size'] ?? 50, 1, 500, 50),
             in_array($matchField, self::SOURCE_FIELDS, true) ? $matchField : 'email',
             $mapping,
-            self::toBool($keys['add_tag'] ?? false),
-            $tagId,
+            $tagIds,
         );
     }
 
@@ -73,5 +72,23 @@ final class FlarumSyncSettings
     private static function toBool(mixed $value): bool
     {
         return is_bool($value) ? $value : in_array(strtolower((string) $value), ['1', 'true', 'yes', 'on'], true);
+    }
+
+    /** @param array<string, mixed> $keys @return list<int> */
+    private static function tagIds(array $keys): array
+    {
+        $rawIds = $keys['tag_ids'] ?? null;
+        if (!is_array($rawIds)) {
+            $rawIds = [];
+        }
+
+        $ids = [];
+        foreach ($rawIds as $rawId) {
+            if (is_numeric($rawId) && (int) $rawId > 0) {
+                $ids[(int) $rawId] = (int) $rawId;
+            }
+        }
+
+        return array_values($ids);
     }
 }

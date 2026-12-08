@@ -19,34 +19,36 @@ use PHPUnit\Framework\TestCase;
 
 final class ContactSynchronizerTagTest extends TestCase
 {
-    public function testDisabledTagOptionDoesNotTouchTagRepository(): void
+    public function testNoSelectedTagsDoesNotTouchTagRepository(): void
     {
         $lead = $this->lead();
-        [$synchronizer, $counter] = $this->synchronizer($lead, null);
-        $settings = $this->settings(false, null);
+        [$synchronizer, $counter] = $this->synchronizer($lead, []);
+        $settings = $this->settings();
 
         $result = $synchronizer->synchronize($this->user(), $settings, false);
 
         self::assertSame('unchanged', $result['status']);
-        self::assertFalse($result['tag_added']);
+        self::assertSame(0, $result['tags_added']);
         self::assertCount(0, $lead->getTags());
         self::assertSame(1, $counter->saveCount);
     }
 
-    public function testExistingSelectedTagIsAddedAndExistingTagsArePreserved(): void
+    public function testSelectedTagsAreAddedAndExistingTagsArePreserved(): void
     {
         $lead = $this->lead();
         $oldTag = $this->tag(6, 'existing-tag');
         $selectedTag = $this->tag(7, 'flarum-import');
+        $secondTag = $this->tag(8, 'flarum-members');
         $lead->addTag($oldTag);
-        [$synchronizer, $counter] = $this->synchronizer($lead, $selectedTag);
+        [$synchronizer, $counter] = $this->synchronizer($lead, [$selectedTag, $secondTag]);
 
-        $result = $synchronizer->synchronize($this->user(), $this->settings(true, 7), false);
+        $result = $synchronizer->synchronize($this->user(), $this->settings([7, 8]), false);
 
         self::assertSame('tagged', $result['status']);
-        self::assertTrue($result['tag_added']);
+        self::assertSame(2, $result['tags_added']);
         self::assertTrue($lead->getTags()->contains($oldTag));
         self::assertTrue($lead->getTags()->contains($selectedTag));
+        self::assertTrue($lead->getTags()->contains($secondTag));
         self::assertSame(1, $counter->saveCount);
     }
 
@@ -54,26 +56,27 @@ final class ContactSynchronizerTagTest extends TestCase
     {
         $lead = $this->lead();
         $selectedTag = $this->tag(7, 'flarum-import');
-        [$synchronizer, $counter] = $this->synchronizer($lead, $selectedTag);
-        $settings = $this->settings(true, 7);
+        $secondTag = $this->tag(8, 'flarum-members');
+        [$synchronizer, $counter] = $this->synchronizer($lead, [$selectedTag, $secondTag]);
+        $settings = $this->settings([7, 8]);
 
         $first = $synchronizer->synchronize($this->user(), $settings, false);
         $second = $synchronizer->synchronize($this->user(), $settings, false);
 
-        self::assertTrue($first['tag_added']);
+        self::assertSame(2, $first['tags_added']);
         self::assertSame('unchanged', $second['status']);
-        self::assertFalse($second['tag_added']);
-        self::assertCount(1, $lead->getTags());
+        self::assertSame(0, $second['tags_added']);
+        self::assertCount(2, $lead->getTags());
         self::assertSame(2, $counter->saveCount);
     }
 
     public function testDeletedConfiguredTagFailsWithoutCreatingOrWritingContact(): void
     {
         $lead = $this->lead();
-        [$synchronizer, $counter] = $this->synchronizer($lead, null);
+        [$synchronizer, $counter] = $this->synchronizer($lead, []);
 
         try {
-            $synchronizer->synchronize($this->user(), $this->settings(true, 7), false);
+            $synchronizer->synchronize($this->user(), $this->settings([7]), false);
             self::fail('Expected a deleted-tag exception.');
         } catch (FlarumSyncException $exception) {
             self::assertStringContainsString('no longer exists', $exception->getMessage());
@@ -83,7 +86,7 @@ final class ContactSynchronizerTagTest extends TestCase
     }
 
     /** @return array{0: ContactSynchronizer, 1: object{saveCount: int}} */
-    private function synchronizer(Lead $lead, ?Tag $selectedTag): array
+    private function synchronizer(Lead $lead, array $selectedTags): array
     {
         $fieldModel = $this->createMock(FieldModel::class);
         $fieldModel->method('getFieldList')->willReturn(['email' => 'Email']);
@@ -92,7 +95,17 @@ final class ContactSynchronizerTagTest extends TestCase
         $leadRepository->method('getLeadsByFieldValue')->willReturn([$lead]);
 
         $tagRepository = $this->createMock(TagRepository::class);
-        $tagRepository->method('getTagById')->willReturn(null === $selectedTag ? [] : ['flarum-import' => $selectedTag]);
+        $tagRepository->method('getTagById')->willReturnCallback(
+            static function (int $tagId) use ($selectedTags): array {
+                foreach ($selectedTags as $tag) {
+                    if ((int) $tag->getId() === $tagId) {
+                        return [$tag->getTag() => $tag];
+                    }
+                }
+
+                return [];
+            }
+        );
 
         $leadModel = $this->createMock(LeadModel::class);
         $leadModel->method('getRepository')->willReturn($leadRepository);
@@ -129,14 +142,13 @@ final class ContactSynchronizerTagTest extends TestCase
         return new FlarumUser('flarum-1', 'user@example.test', 'Example User', 'example', null);
     }
 
-    private function settings(bool $addTag, ?int $tagId): FlarumSyncSettings
+    private function settings(array $tagIds = []): FlarumSyncSettings
     {
         return FlarumSyncSettings::from([
             'base_url'    => 'https://forum.example.test',
             'auth_method' => 'none',
             'map_email'   => 'email',
-            'add_tag'     => $addTag,
-            'tag_id'      => $tagId,
+            'tag_ids'     => $tagIds,
         ]);
     }
 }

@@ -60,9 +60,6 @@ final class SyncService
             if ('' === ($settings->mapping[$settings->matchField] ?? '')) {
                 throw new FlarumSyncException('The selected Flarum match field has no Mautic mapping.');
             }
-            if ($settings->addTag && null === $settings->tagId) {
-                throw new FlarumSyncException('Adding a tag is enabled, but no existing Mautic tag is selected.');
-            }
             if ($resetCheckpoint && !$dryRun) {
                 $this->storage->resetCheckpoint();
             }
@@ -114,9 +111,7 @@ final class SyncService
                         } elseif (in_array($key, ['ambiguous', 'error'], true)) {
                             ++$result['errors'];
                         }
-                        if (!empty($outcome['tag_added'])) {
-                            ++$result['tags_added'];
-                        }
+                        $result['tags_added'] += (int) ($outcome['tags_added'] ?? 0);
                     } catch (\Throwable $exception) {
                         ++$result['errors'];
                         $this->logger->error('Flarum user sync failed.', ['exception_class' => $exception::class, 'message' => $this->safeError($exception)]);
