@@ -2,7 +2,22 @@
 
 Last reviewed: 2026-12-12.
 
-## Release evidence
+## v1.0.11 request compatibility
+
+- Release: [v1.0.11](https://github.com/AlexanderZlobinM1/MauticFlarumSyncBundle/releases/tag/v1.0.11)
+- Tag target: `1d318e156afee8b1a4aabfdaf7606001304063a5`
+- Archive SHA-256: `3f656124be95b373d5e49ca17cda4b89ceb0bcb5848fa76905f2299fc3a07667`
+
+Flarum 2.0.2 and 1.8.22 upstream API sources accept `sort=username`
+for users. Flarum 2.0.2 uses offset pagination with a maximum page size of
+50. The 25-test, 153-assertion suite verifies bounded query parameters,
+continuation after a short page with a next link, and mocked dry runs.
+The ZIP rebuilt byte-for-byte and its GitHub download passed the checksum.
+The installed Mautic copy was inspected separately. Its first live dry run
+requires the released client, an API response from the production Flarum
+2.0.2 endpoint and the rotated credential.
+
+## v1.0.10 release evidence
 
 - Release: [v1.0.10](https://github.com/AlexanderZlobinM1/MauticFlarumSyncBundle/releases/tag/v1.0.10)
 - Canonical source: `AlexanderZlobinM1/MauticFlarumSyncBundle`, branch `main`
