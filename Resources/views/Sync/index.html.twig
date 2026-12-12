@@ -1,12 +1,14 @@
 {% extends '@MauticCore/Default/content.html.twig' %}
 
+{% block headerTitle %}{{ 'flarum_sync.menu'|trans }}{% endblock %}
+
 {% block content %}
 <div class="page-header">
     <h2>Flarum → Mautic contacts</h2>
 </div>
 
 {% if summary.storage_error is defined %}
-    <div class="alert alert-danger">Plugin tables are not available yet: {{ summary.storage_error }}</div>
+    <div class="alert alert-danger">{{ 'flarum_sync.storage_unavailable'|trans }}</div>
 {% endif %}
 
 <div class="row">
@@ -87,12 +89,21 @@
             resultNode.classList.remove('hide', 'alert-success', 'alert-danger');
             resultNode.classList.add('alert-info');
             resultNode.textContent = 'Working…';
-            fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-Requested-With': 'XMLHttpRequest'}})
+            fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': window.mauticAjaxCsrf
+                }
+            })
                 .then(function (response) { return response.json(); })
                 .then(function (payload) {
                     resultNode.classList.remove('alert-info');
                     resultNode.classList.add(payload.ok ? 'alert-success' : 'alert-danger');
-                    resultNode.textContent = payload.ok ? (payload.message || JSON.stringify(payload.result)) : payload.message;
+                    resultNode.textContent = payload.ok
+                        ? (payload.message || JSON.stringify(payload.result))
+                        : (payload.message || 'The request could not be completed.');
                 })
                 .catch(function () {
                     resultNode.classList.remove('alert-info');

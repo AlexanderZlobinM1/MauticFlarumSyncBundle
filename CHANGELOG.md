@@ -2,6 +2,14 @@
 
 All notable changes to this plugin are documented here.
 
+## [1.0.10] - 2026-12-12
+
+- Authorize dashboard, connection test and manual sync through the authenticated
+  Mautic user's administrator flag and the integration's published status.
+- Send Mautic's AJAX CSRF header alongside the form's own CSRF token.
+- Render the dashboard in Mautic's layout and link to the legacy plugin list.
+- Keep unexpected infrastructure errors out of the dashboard and sync log.
+
 ## [1.0.9] - 2026-12-08
 
 - Replace the single tag switch and selector with an optional multi-select of

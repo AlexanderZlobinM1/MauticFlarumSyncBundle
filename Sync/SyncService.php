@@ -183,10 +183,6 @@ final class SyncService
 
     private function safeError(\Throwable $exception): string
     {
-        $message = trim($exception->getMessage());
-        $message = preg_replace('/(?:Token|Bearer)\s+[A-Za-z0-9._~+\/-]+/i', 'Token [redacted]', $message) ?? $message;
-        $message = preg_replace('/(?:password|secret|api[_ -]?key)\s*[:=]\s*[^\s,;]+/i', '$1=[redacted]', $message) ?? $message;
-
-        return '' === $message ? 'Flarum sync failed.' : mb_substr($message, 0, 1000);
+        return $exception instanceof FlarumSyncException ? $exception->getMessage() : 'Flarum sync failed.';
     }
 }
