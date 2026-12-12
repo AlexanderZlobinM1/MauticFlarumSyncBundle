@@ -22,7 +22,7 @@ Install the immutable release package into Mautic's `plugins/` directory as
 workflow. Mautic migrations create the three prefixed plugin tables; no manual
 SQL is required. The plugin remains disabled until an operator enables it.
 
-Use v1.0.10 or a later immutable release. v1.0.10 restores administrator
+Use v1.0.11 or a later immutable release. v1.0.10 restores administrator
 access to the dashboard and supplies both CSRF tokens required by its
 connection test and manual run forms.
 If failed earlier attempts left duplicate empty table variants, v1.0.8 removes
@@ -34,7 +34,7 @@ checkout (the build helper is intentionally excluded from the installable
 archive):
 
 ```bash
-bin/build-package.sh v1.0.10 build/MauticFlarumSyncBundle-1.0.10.zip
+bin/build-package.sh v1.0.11 build/MauticFlarumSyncBundle-1.0.11.zip
 sha256sum build/MauticFlarumSyncBundle-1.0.10.zip
 # macOS alternative: shasum -a 256 build/MauticFlarumSyncBundle-1.0.10.zip
 ```
@@ -44,9 +44,13 @@ excluded from the installable archive.
 
 ## Flarum API and permissions
 
-The plugin calls `GET {base_url}/api/users` using JSON:API pagination:
-`page[limit]`, `page[offset]`, and stable `sort=id`. It never requests all
-users in one unbounded request. The API response is allow-listed to these
+The plugin calls `GET {base_url}/api/users` with `page[limit]` (at most 50),
+`page[offset]`, and `sort=username`. Flarum 2.0.2 and 1.8.22 expose this sort.
+The ordering is consistent for an unchanged user list. Renames, insertions,
+or removals during a scan can shift offsets, so periodic full scans remain
+important. If upgrading an installation with a nonzero offset from the old
+`sort=id` implementation, start the next approved pass from offset zero.
+The API response is allow-listed to these
 fields:
 
 | Flarum field | Meaning | Null handling |
@@ -72,7 +76,7 @@ for API keys, access tokens and JSON:API behavior.
 Open Mautic → Settings → Plugins → **Flarum → Mautic contacts**. Configure:
 
 - Flarum base URL, authentication method, API key/access token;
-- timeout, TLS verification, retry count, Flarum page size (1–100) and run
+- timeout, TLS verification, retry count, Flarum page size (1–50) and run
   batch size (1–500);
 - first-match source field, default `email`;
 - editable mapping for `email`, `displayName`, `username`, and `lastSeenAt`.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticFlarumSyncBundle\Integration;
 
+use MauticPlugin\MauticFlarumSyncBundle\Api\FlarumClient;
 use Mautic\CoreBundle\Form\Type\YesNoButtonGroupType;
 use Mautic\LeadBundle\Field\FieldsWithUniqueIdentifier;
 use Mautic\LeadBundle\Model\CompanyModel;
@@ -201,11 +202,11 @@ class FlarumSyncIntegration extends AbstractIntegration
             $builder->add('page_size', IntegerType::class, [
                 'label'    => 'Flarum page size',
                 'required' => true,
-                'data'     => (int) ($data['page_size'] ?? 50),
+                'data'     => min((int) ($data['page_size'] ?? 50), FlarumClient::MAX_PAGE_SIZE),
                 'attr'     => [
                     'class' => 'form-control',
                     'min'   => 1,
-                    'max'   => 100,
+                    'max'   => FlarumClient::MAX_PAGE_SIZE,
                     'title' => $this->translator->trans('flarum_sync.page_size.help'),
                 ],
             ]);
@@ -251,12 +252,15 @@ class FlarumSyncIntegration extends AbstractIntegration
                 ],
             ]);
             foreach (FlarumSyncSettings::SOURCE_FIELDS as $sourceField) {
-                $builder->add('map_'.$sourceField, ChoiceType::class, [
+                $key = 'map_'.$sourceField;
+                $builder->add($key, ChoiceType::class, [
                     'label'       => 'Flarum '.$sourceField.' → Mautic contact field',
                     'required'    => false,
                     'placeholder' => '— not mapped —',
                     'choices'     => $choices,
-                    'data'        => (string) ($data['map_'.$sourceField] ?? $this->defaultMapping($sourceField, $choices)),
+                    'data'        => array_key_exists($key, $data)
+                        ? (string) $data[$key]
+                        : $this->defaultMapping($sourceField, $choices),
                     'attr'        => [
                         'class' => 'form-control',
                         'title' => $this->translator->trans('flarum_sync.mapping.help'),

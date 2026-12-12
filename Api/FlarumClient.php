@@ -15,6 +15,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final class FlarumClient implements FlarumClientInterface
 {
+    public const MAX_PAGE_SIZE = 50;
+
     /** @param array<string, mixed> $settings */
     public function __construct(private readonly HttpClientInterface $httpClient, private readonly array $settings = [])
     {
@@ -36,6 +38,7 @@ final class FlarumClient implements FlarumClientInterface
         if ($offset < 0 || $limit < 1) {
             throw new FlarumSyncException('Flarum pagination values must be positive.');
         }
+        $limit = min($limit, self::MAX_PAGE_SIZE);
 
         $settings = $this->settings;
         $url      = rtrim((string) ($settings['base_url'] ?? ''), '/').'/api/users';
@@ -46,7 +49,8 @@ final class FlarumClient implements FlarumClientInterface
         $query = [
             'page[limit]'  => $limit,
             'page[offset]' => $offset,
-            'sort'         => 'id',
+            // Both the 1.x users controller and 2.x user resource accept username.
+            'sort'         => 'username',
         ];
         $headers = ['Accept' => 'application/vnd.api+json'];
         $token   = trim((string) ($settings['token'] ?? ''));

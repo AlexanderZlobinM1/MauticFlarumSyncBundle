@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MauticPlugin\MauticFlarumSyncBundle\Integration;
 
+use MauticPlugin\MauticFlarumSyncBundle\Api\FlarumClient;
+
 final class FlarumSyncSettings
 {
     public const SOURCE_FIELDS = ['email', 'displayName', 'username', 'lastSeenAt'];
@@ -43,7 +45,7 @@ final class FlarumSyncSettings
             self::boundedInt($keys['timeout'] ?? 20, 1, 300, 20),
             self::toBool($keys['verify_tls'] ?? true),
             self::boundedInt($keys['retries'] ?? 3, 0, 10, 3),
-            self::boundedInt($keys['page_size'] ?? 50, 1, 100, 50),
+            self::boundedInt($keys['page_size'] ?? 50, 1, FlarumClient::MAX_PAGE_SIZE, 50),
             self::boundedInt($keys['batch_size'] ?? 50, 1, 500, 50),
             in_array($matchField, self::SOURCE_FIELDS, true) ? $matchField : 'email',
             $mapping,

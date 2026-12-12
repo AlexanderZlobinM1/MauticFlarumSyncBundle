@@ -46,16 +46,16 @@ final class FlarumClientTest extends TestCase
             'retries'     => 0,
         ]);
 
-        $page = $client->fetchUsers(10, 25);
+        $page = $client->fetchUsers(10, 100);
 
         self::assertCount(1, $page->users);
         self::assertSame('42', $page->users[0]->id);
         self::assertNull($page->users[0]->lastSeenAt);
         self::assertTrue($page->hasMore);
         self::assertSame('Authorization: Token unit-token', $requestOptions['normalized_headers']['authorization'][0]);
-        self::assertStringContainsString('page[limit]=25', (string) $requestUrl);
+        self::assertStringContainsString('page[limit]=50', (string) $requestUrl);
         self::assertStringContainsString('page[offset]=10', (string) $requestUrl);
-        self::assertStringContainsString('sort=id', (string) $requestUrl);
+        self::assertStringContainsString('sort=username', (string) $requestUrl);
     }
 
     public function testAuthenticationAndPermissionFailuresAreTypedWithoutResponseBody(): void

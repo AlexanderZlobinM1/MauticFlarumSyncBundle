@@ -132,7 +132,7 @@ final class SyncService
                     }
                 }
 
-                if (!$page->hasMore || count($page->users) < $pageLimit) {
+                if (!$page->hasMore) {
                     $result['completed_pass'] = true;
                     $result['status']         = $dryRun ? 'dry_run' : 'completed';
                     if (!$dryRun) {

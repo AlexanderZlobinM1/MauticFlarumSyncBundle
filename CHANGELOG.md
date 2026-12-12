@@ -2,6 +2,13 @@
 
 All notable changes to this plugin are documented here.
 
+## [1.0.11] - 2026-12-12
+
+- Sort Flarum users by username with page sizes up to 50. The Flarum
+  2.0.2 and 1.8.22 API sources both support this query.
+- Continue when a short page advertises another page.
+- Keep a previously cleared contact-field mapping empty when reopening settings.
+
 ## [1.0.10] - 2026-12-12
 
 - Authorize dashboard, connection test and manual sync through the authenticated
